@@ -6,6 +6,7 @@ import '../../../../core/agent/agent_types.dart';
 import '../../models/agent_protocol.dart';
 import '../../models/prompt_assistant_models.dart';
 import 'agent_wire_helpers.dart';
+import 'opencode_headers.dart';
 import 'prompt_assistant_adapter.dart';
 import 'reasoning_payload.dart';
 
@@ -21,7 +22,7 @@ class GeminiGenerateContentAdapter extends PromptAssistantProviderAdapter {
     final response = await dio.get<dynamic>(
       _resolveModelsEndpoint(provider),
       options: Options(
-        headers: _headers(apiKey),
+        headers: _headers(apiKey, provider: provider),
         sendTimeout: const Duration(seconds: 20),
         receiveTimeout: const Duration(seconds: 30),
       ),
@@ -59,7 +60,11 @@ class GeminiGenerateContentAdapter extends PromptAssistantProviderAdapter {
         },
       },
       options: Options(
-        headers: _headers(request.apiKey),
+        headers: _headers(
+          request.apiKey,
+          provider: request.provider,
+          sessionId: request.sessionId,
+        ),
         sendTimeout: const Duration(seconds: 30),
         receiveTimeout: request.responseTimeout,
       ),
@@ -225,7 +230,11 @@ class GeminiGenerateContentAdapter extends PromptAssistantProviderAdapter {
         dio,
         endpoint: endpoint,
         payload: _buildAgentPayload(request),
-        headers: _headers(request.apiKey),
+        headers: _headers(
+          request.apiKey,
+          provider: request.provider,
+          sessionId: request.sessionId,
+        ),
         cancelToken: cancelToken,
         // Duration.zero overrides Dio's BaseOptions deadline instead of
         // inheriting it. Reasoning models can take minutes before first bytes.
@@ -392,12 +401,22 @@ class GeminiGenerateContentAdapter extends PromptAssistantProviderAdapter {
     };
   }
 
-  Map<String, dynamic> _headers(String? apiKey) {
-    return {
+  Map<String, dynamic> _headers(
+    String? apiKey, {
+    required ProviderConfig provider,
+    String? sessionId,
+  }) {
+    final headers = <String, dynamic>{
       'Content-Type': 'application/json',
       if (apiKey != null && apiKey.trim().isNotEmpty)
         'x-goog-api-key': apiKey.trim(),
     };
+    applyOpenCodeRequestHeaders(
+      headers,
+      provider: provider,
+      sessionId: sessionId,
+    );
+    return headers;
   }
 
   List<Map<String, dynamic>> _parts(List<PromptAssistantContentPart> parts) {

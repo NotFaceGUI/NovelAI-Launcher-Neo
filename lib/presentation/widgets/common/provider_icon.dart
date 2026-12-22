@@ -29,6 +29,7 @@ String? providerIconAsset({ProviderConfig? provider, ProviderPreset? preset}) {
     ProviderPreset.qwenTokenPlan ||
     ProviderPreset.qwenTokenPlanCn ||
     ProviderPreset.qwenTokenPlanIndividual => 'qwen-color',
+    ProviderPreset.opencode || ProviderPreset.opencodeGo => 'opencode',
     ProviderPreset.lmStudioChat ||
     ProviderPreset.lmStudioResponses => 'lmstudio',
     ProviderPreset.ollama => 'ollama',
@@ -83,6 +84,7 @@ const _providerDomains = <String, String>{
   'fireworks.ai': 'fireworks-color',
   'deepinfra.com': 'deepinfra-color',
   'huggingface.co': 'huggingface-color',
+  'opencode.ai': 'opencode',
 };
 
 const _providerNames = <String, String>{
@@ -125,6 +127,7 @@ const _providerNames = <String, String>{
   'fireworks': 'fireworks-color',
   'deepinfra': 'deepinfra-color',
   'hugging face': 'huggingface-color',
+  'opencode': 'opencode',
 };
 
 class ProviderIcon extends StatelessWidget {

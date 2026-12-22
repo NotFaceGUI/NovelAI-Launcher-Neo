@@ -160,10 +160,10 @@ void main() {
   );
 
   for (final (preset, model, field) in [
-    (ProviderPreset.openaiChat, 'gpt-5', 'reasoning_effort'),
-    (ProviderPreset.openaiResponses, 'gpt-5', 'reasoning'),
+    (ProviderPreset.openaiChat, 'gpt-5.2', 'reasoning_effort'),
+    (ProviderPreset.openaiResponses, 'gpt-5.2', 'reasoning'),
     (ProviderPreset.deepseek, 'deepseek-v4-flash', 'thinking'),
-    (ProviderPreset.anthropic, 'claude-sonnet-4-5', 'thinking'),
+    (ProviderPreset.anthropic, 'claude-sonnet-5-5', 'thinking'),
     (ProviderPreset.gemini, 'gemini-2.5-flash', 'generationConfig'),
   ]) {
     test(
@@ -206,11 +206,9 @@ void main() {
           expect(payload!['reasoning_effort'], 'high');
         }
         if (preset == ProviderPreset.anthropic) {
-          expect((payload![field] as Map)['type'], 'enabled');
-          expect(
-            payload!['max_tokens'] as int,
-            greaterThan((payload![field] as Map)['budget_tokens'] as int),
-          );
+          expect(payload![field], containsPair('type', 'adaptive'));
+          expect((payload!['output_config'] as Map)['effort'], 'high');
+          expect(payload!['max_tokens'], 4096);
         }
         if (preset == ProviderPreset.gemini) {
           expect(payload![field], contains('thinkingConfig'));

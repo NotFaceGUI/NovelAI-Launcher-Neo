@@ -21,7 +21,7 @@ const _provider = ProviderConfig(
 );
 
 void main() {
-  for (final model in ['deepseek-v4-flash', 'glm-5']) {
+  for (final model in ['deepseek-v4-flash', 'qwen4-max']) {
     test('$model keeps catalog levels across protocol switches', () {
       final responses = AssistantModelCatalog.resolveProvider(
         provider: _provider,

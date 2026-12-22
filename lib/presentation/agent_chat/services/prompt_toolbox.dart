@@ -113,12 +113,15 @@ class PromptToolbox {
         name: 'set_positive_prompt',
         label: 'Set Positive Prompt',
         description:
-            'Write the main positive prompt. mode: "replace" '
-            '(default), "append" (add at the end), or "prepend" (add at the '
-            'beginning). Content should be English danbooru-style tags '
-            'separated by commas. Use NovelAI emphasis syntax — {tag} / '
-            '[tag] on every model, 1.3::tag :: numeric on V4+ — never '
-            '(tag:1.2) which is Stable Diffusion syntax.',
+            'Write the main positive prompt to the live prompt workspace '
+            '(Generation page). mode: "replace" (default), "append" (add at '
+            'the end), or "prepend" (add at the beginning). Call this before '
+            'generate_image whenever the user asked to change or write the '
+            'prompt; generate_image prompt arguments are one-shot overrides '
+            'and do not update the workspace. Content should be English '
+            'danbooru-style tags separated by commas. Use NovelAI emphasis '
+            'syntax — {tag} / [tag] on every model, 1.3::tag :: numeric on '
+            'V4+ — never (tag:1.2) which is Stable Diffusion syntax.',
         parameters: const {
           'type': 'object',
           'properties': {
@@ -141,8 +144,10 @@ class PromptToolbox {
         name: 'set_negative_prompt',
         label: 'Set Negative Prompt',
         description:
-            'Write the negative prompt (Undesired Content). mode: '
-            '"replace" (default), "append", or "prepend".',
+            'Write the negative prompt (Undesired Content) to the live prompt '
+            'workspace. mode: "replace" (default), "append", or "prepend". '
+            'generate_image negative_prompt is a one-shot override and does '
+            'not update the workspace.',
         parameters: const {
           'type': 'object',
           'properties': {

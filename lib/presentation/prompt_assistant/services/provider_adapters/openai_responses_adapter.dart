@@ -7,6 +7,7 @@ import '../../models/agent_protocol.dart';
 import '../../models/prompt_assistant_models.dart';
 import 'agent_wire_helpers.dart';
 import 'openai_chat_completions_adapter.dart';
+import 'opencode_headers.dart';
 import 'prompt_assistant_adapter.dart';
 import 'reasoning_payload.dart';
 
@@ -36,6 +37,11 @@ class OpenAiResponsesAdapter extends PromptAssistantProviderAdapter {
     if (request.apiKey != null && request.apiKey!.trim().isNotEmpty) {
       headers['Authorization'] = 'Bearer ${request.apiKey!.trim()}';
     }
+    applyOpenCodeRequestHeaders(
+      headers,
+      provider: request.provider,
+      sessionId: request.sessionId,
+    );
 
     final response = await dio.post<dynamic>(
       _resolveEndpoint(request.provider),
@@ -265,7 +271,7 @@ class OpenAiResponsesAdapter extends PromptAssistantProviderAdapter {
         dio,
         endpoint: _resolveEndpoint(request.provider),
         payload: _buildAgentPayload(request),
-        headers: _agentHeaders(request.apiKey),
+        headers: _agentHeaders(request),
         cancelToken: cancelToken,
       );
       await for (final chunk in stream) {
@@ -426,12 +432,18 @@ class OpenAiResponsesAdapter extends PromptAssistantProviderAdapter {
     return 'data:$mimeType;base64,$data';
   }
 
-  Map<String, dynamic> _agentHeaders(String? apiKey) {
-    return {
+  Map<String, dynamic> _agentHeaders(AgentChatRequest request) {
+    final headers = <String, dynamic>{
       'Content-Type': 'application/json',
-      if (apiKey != null && apiKey.trim().isNotEmpty)
-        'Authorization': 'Bearer ${apiKey.trim()}',
+      if (request.apiKey != null && request.apiKey!.trim().isNotEmpty)
+        'Authorization': 'Bearer ${request.apiKey!.trim()}',
     };
+    applyOpenCodeRequestHeaders(
+      headers,
+      provider: request.provider,
+      sessionId: request.sessionId,
+    );
+    return headers;
   }
 
   List<Map<String, dynamic>> _inputParts(

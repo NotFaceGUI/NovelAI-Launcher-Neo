@@ -51,7 +51,11 @@ void main() {
             protocol: ProviderProtocol.geminiGenerateContent,
             baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
             model: 'gemini-3.1-pro-preview',
-            levels: const [ThinkingLevel.low, ThinkingLevel.high],
+            levels: const [
+              ThinkingLevel.low,
+              ThinkingLevel.medium,
+              ThinkingLevel.high,
+            ],
           ),
           (
             provider: 'deepseek',
@@ -131,13 +135,7 @@ void main() {
             protocol: ProviderProtocol.openaiChatCompletions,
             baseUrl: 'https://api.mistral.ai',
             model: 'magistral-medium-latest',
-            levels: const [
-              ThinkingLevel.off,
-              ThinkingLevel.minimal,
-              ThinkingLevel.low,
-              ThinkingLevel.medium,
-              ThinkingLevel.high,
-            ],
+            levels: const [ThinkingLevel.off, ThinkingLevel.high],
           ),
           (
             provider: 'groq',
@@ -154,9 +152,8 @@ void main() {
             provider: 'cerebras',
             protocol: ProviderProtocol.openaiChatCompletions,
             baseUrl: 'https://api.cerebras.ai/v1',
-            model: 'gemma-4-31b',
+            model: 'gpt-oss-120b',
             levels: const [
-              ThinkingLevel.off,
               ThinkingLevel.low,
               ThinkingLevel.medium,
               ThinkingLevel.high,
@@ -190,9 +187,10 @@ void main() {
             provider: 'qwen-token-plan',
             protocol: ProviderProtocol.openaiChatCompletions,
             baseUrl:
-                'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1',
+                'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1',
             model: 'qwen3.8-max',
             levels: const [
+              ThinkingLevel.off,
               ThinkingLevel.low,
               ThinkingLevel.medium,
               ThinkingLevel.xhigh,
@@ -256,6 +254,26 @@ void main() {
     });
   });
 
+  test('OpenCode presets map models to Pi reasoning under Responses', () {
+    final openCode = AgentChatModelCapability.resolve(
+      ProviderPreset.opencode.createConfig(),
+      'deepseek-v4.1-flash',
+    );
+    final go = AgentChatModelCapability.resolve(
+      ProviderPreset.opencodeGo.createConfig(),
+      'kimi-k3',
+    );
+
+    expect(openCode.levels, isNotEmpty);
+    expect(
+      openCode.resolveReasoningRequest('high')?.api,
+      AgentReasoningApi.openAiResponses,
+    );
+    expect(openCode.model.contextWindow, greaterThan(0));
+    expect(go.levels, isNotEmpty);
+    expect(go.model.contextWindow, greaterThan(0));
+  });
+
   test('OpenRouter DeepSeek V4.1 Flash maps native effort levels', () {
     const provider = ProviderConfig(
       id: 'openrouter',
@@ -289,7 +307,7 @@ void main() {
       (ProviderPreset.xai, 'grok-4.6'),
       (ProviderPreset.mistral, 'magistral-medium-latest'),
       (ProviderPreset.groq, 'openai/gpt-oss-120b'),
-      (ProviderPreset.cerebras, 'gemma-4-31b'),
+      (ProviderPreset.cerebras, 'gpt-oss-120b'),
       (ProviderPreset.minimax, 'MiniMax-M3'),
       (ProviderPreset.minimaxCn, 'MiniMax-M3'),
       (ProviderPreset.kimiCoding, 'kimi-for-coding'),
@@ -312,7 +330,7 @@ void main() {
     }
   });
 
-  test('maps DeepSeek effort and preserves Mistral level aliases', () {
+  test('maps DeepSeek and Mistral reasoning levels', () {
     final deepSeek = AgentChatModelCapability.resolve(
       const ProviderConfig(
         id: 'deepseek',
@@ -330,7 +348,7 @@ void main() {
         protocol: ProviderProtocol.openaiChatCompletions,
         baseUrl: 'https://api.mistral.ai',
       ),
-      'magistral-small',
+      'mistral-medium-latest',
     );
 
     expect(deepSeek.levels, [
@@ -339,13 +357,7 @@ void main() {
       ThinkingLevel.high,
       ThinkingLevel.max,
     ]);
-    expect(mistral.levels, [
-      ThinkingLevel.off,
-      ThinkingLevel.minimal,
-      ThinkingLevel.low,
-      ThinkingLevel.medium,
-      ThinkingLevel.high,
-    ]);
+    expect(mistral.levels, [ThinkingLevel.off, ThinkingLevel.high]);
     expect(
       deepSeek.resolveReasoningRequest('high'),
       isA<AgentReasoningRequest>()
@@ -513,10 +525,7 @@ void main() {
     });
 
     test('borrows the window for a transparently proxied model', () {
-      final capability = AgentChatModelCapability.resolve(
-        relay,
-        'kimi-k2-thinking',
-      );
+      final capability = AgentChatModelCapability.resolve(relay, 'kimi-k2.6');
 
       expect(capability.model.contextWindow, 262144);
     });
@@ -525,19 +534,19 @@ void main() {
       expect(
         AgentChatModelCapability.resolve(
           relay,
-          'Kimi-K2-Thinking',
+          'Kimi-K2.6',
         ).model.contextWindow,
         262144,
       );
     });
 
     test('takes the smallest window when providers disagree', () {
-      // qwen/qwen3.6-27b is 262144 on openrouter and 131072 on groq.
+      // qwen/qwen3.8-27b is 262144 on openrouter and 131072 on groq.
       // Underestimating only compacts early; overestimating overflows.
       expect(
         AgentChatModelCapability.resolve(
           relay,
-          'qwen/qwen3.6-27b',
+          'qwen/qwen3.8-27b',
         ).model.contextWindow,
         131072,
       );

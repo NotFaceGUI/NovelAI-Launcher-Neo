@@ -76,13 +76,17 @@ class GenerationToolDefinitions {
         label: 'Prepare Generation',
         description:
             'Prepare an image generation transaction without submitting it. '
-            'Returns a persistent preparation_id and the exact estimated '
-            'Anlas cost. operation is generate (synchronous) or queue. '
-            'Provide exactly one of "prompt" (one image per count) or '
-            '"prompts" (multi-prompt entries, each optionally carrying its own '
-            'canvas and sampling). Submit exact zero-cost preparations '
-            'directly. Paid submissions use confirmed=true and the application '
-            'permission approval UI.',
+            'For normal image requests prefer generate_image directly; this '
+            'explicit prepare/submit flow is for inspecting or updating a '
+            'planned transaction. Returns a persistent preparation_id and the '
+            'exact estimated Anlas cost. operation is generate (synchronous) '
+            'or queue. Provide exactly one of "prompt" (one image per count) '
+            'or "prompts" (multi-prompt entries, each optionally carrying its '
+            'own canvas and sampling). Submit via submit_generation with the '
+            'preparation_id; exact zero-cost preparations need no confirmed '
+            'flag, while paid submissions use confirmed=true and the '
+            'application permission approval UI (the approval UI shows the '
+            'actual cost).',
         parameters: {
           'type': 'object',
           'properties': generationPreparationProperties(includeOperation: true),
@@ -146,10 +150,11 @@ class GenerationToolDefinitions {
         name: 'submit_generation',
         label: 'Submit Generation',
         description:
-            'Submit a previously prepared transaction. Exact zero-cost '
-            'preparations need no confirmation flag. Paid preparations require '
-            'confirmed=true; the application then obtains permission through '
-            'its approval UI. Do not ask for duplicate confirmation in chat.',
+            'Submit a previously prepared transaction and finish the second '
+            'step of generation. Exact zero-cost preparations need no '
+            'confirmation flag. Paid preparations require confirmed=true; '
+            'the application then obtains permission through its approval UI. '
+            'Do not ask for duplicate confirmation in chat.',
         parameters: const {
           'type': 'object',
           'properties': {
@@ -164,8 +169,15 @@ class GenerationToolDefinitions {
         name: 'generate_image',
         label: 'Generate Image',
         description:
-            'SYNCHRONOUS image generation (the default): waits for the '
-            'images to finish and shows them as thumbnails in the chat. '
+            'DEFAULT two-step synchronous image generation. Call 1 validates '
+            'and returns preparation_id + estimated_anlas WITHOUT generating '
+            'or editing the prompt workspace; when the user asked to '
+            'generate, immediately call generate_image again with that '
+            'preparation_id (plus confirmed=true when the estimate is '
+            'positive) to submit and wait for the images shown as thumbnails '
+            'in chat. prompt / prompts / negative_prompt are one-shot '
+            'overrides for this run only; call set_positive_prompt / '
+            'set_negative_prompt first to persist desired prompt changes. '
             'Uses the current generation page settings, overriding prompt '
             '/ prompts / negative_prompt / width / height / count / seed. '
             'Provide exactly one of "prompt" or "prompts". '
@@ -225,8 +237,9 @@ class GenerationToolDefinitions {
             'prompt': {
               'type': 'string',
               'description':
-                  'Positive prompt; English danbooru-style tags. Provide '
-                  'exactly one of prompt or prompts.',
+                  'Positive prompt; English danbooru-style tags. One-shot '
+                  'override only — does not update the prompt workspace. '
+                  'Provide exactly one of prompt or prompts.',
             },
             'prompts': {
               'type': 'array',
@@ -249,7 +262,8 @@ class GenerationToolDefinitions {
               'type': 'string',
               'description':
                   'Omit to reuse the generation page negative '
-                  'prompt. Shared by every prompts entry.',
+                  'prompt. One-shot override only; shared by every prompts '
+                  'entry and does not update the workspace.',
             },
             'width': {
               'type': 'integer',
@@ -345,7 +359,9 @@ class GenerationToolDefinitions {
             },
             'preparation_id': {
               'type': 'string',
-              'description': 'ID returned by the first unconfirmed call.',
+              'description':
+                  'ID returned by the first prepare call. Pass it in the '
+                  'second generate_image call to submit and finish.',
             },
             'confirmed': {
               'type': 'boolean',
@@ -361,7 +377,9 @@ class GenerationToolDefinitions {
         name: 'queue_image_task',
         label: 'Queue Image Task',
         description:
-            'ASYNCHRONOUS queueing: enqueues N IDENTICAL tasks (same '
+            'ASYNCHRONOUS two-step queueing: first call prepares and returns '
+            'preparation_id + estimated_anlas; call again with preparation_id '
+            '(and confirmed=true when positive) to enqueue. It enqueues N IDENTICAL tasks (same '
             'prompt) into the generation queue and returns immediately '
             'WITHOUT producing images in the chat. "count" only creates '
             'N copies of the SAME prompt and there is no prompts list here; '

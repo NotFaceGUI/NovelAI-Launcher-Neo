@@ -107,6 +107,8 @@ enum ProviderPreset {
   qwenTokenPlan,
   qwenTokenPlanCn,
   qwenTokenPlanIndividual,
+  opencode,
+  opencodeGo,
   lmStudioChat,
   lmStudioResponses,
   ollama,
@@ -156,6 +158,10 @@ extension ProviderPresetDefaults on ProviderPreset {
         return 'Qwen Token Plan CN';
       case ProviderPreset.qwenTokenPlanIndividual:
         return 'Qwen Token Plan Individual';
+      case ProviderPreset.opencode:
+        return 'OpenCode';
+      case ProviderPreset.opencodeGo:
+        return 'OpenCode Go';
       case ProviderPreset.lmStudioChat:
         return 'LM Studio Chat';
       case ProviderPreset.lmStudioResponses:
@@ -209,6 +215,10 @@ extension ProviderPresetDefaults on ProviderPreset {
         return 'qwen-token-plan-cn';
       case ProviderPreset.qwenTokenPlanIndividual:
         return 'qwen-token-plan-individual';
+      case ProviderPreset.opencode:
+        return 'opencode';
+      case ProviderPreset.opencodeGo:
+        return 'opencode-go';
       case ProviderPreset.lmStudioChat:
         return 'lmstudio_chat';
       case ProviderPreset.lmStudioResponses:
@@ -262,6 +272,10 @@ extension ProviderPresetDefaults on ProviderPreset {
         return 'Qwen Token Plan CN';
       case ProviderPreset.qwenTokenPlanIndividual:
         return 'Qwen Token Plan Individual';
+      case ProviderPreset.opencode:
+        return 'OpenCode';
+      case ProviderPreset.opencodeGo:
+        return 'OpenCode Go';
       case ProviderPreset.lmStudioChat:
         return 'LM Studio Chat';
       case ProviderPreset.lmStudioResponses:
@@ -302,18 +316,20 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.minimaxCn:
         return 'https://api.minimaxi.com/anthropic';
       case ProviderPreset.kimiCoding:
-        return 'https://api.kimi.com/coding';
+        return 'https://api.kimi.com/coding/v1';
       case ProviderPreset.moonshot:
         return 'https://api.moonshot.ai/v1';
       case ProviderPreset.moonshotCn:
         return 'https://api.moonshot.cn/v1';
       case ProviderPreset.qwenTokenPlan:
       case ProviderPreset.qwenTokenPlanIndividual:
-        return 'https://token-plan.ap-southeast-1.maas.aliyuncs.com/'
-            'compatible-mode/v1';
+        return 'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1';
       case ProviderPreset.qwenTokenPlanCn:
-        return 'https://token-plan.cn-beijing.maas.aliyuncs.com/'
-            'compatible-mode/v1';
+        return 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1';
+      case ProviderPreset.opencode:
+        return 'https://opencode.ai/inference/openai/v1';
+      case ProviderPreset.opencodeGo:
+        return 'https://opencode.ai/inference/go/openai/v1';
       case ProviderPreset.lmStudioChat:
       case ProviderPreset.lmStudioResponses:
         return 'http://localhost:1234/v1';
@@ -333,6 +349,7 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.mistral:
       case ProviderPreset.groq:
       case ProviderPreset.cerebras:
+      case ProviderPreset.kimiCoding:
       case ProviderPreset.moonshot:
       case ProviderPreset.moonshotCn:
       case ProviderPreset.qwenTokenPlan:
@@ -344,12 +361,13 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.openaiResponses:
       case ProviderPreset.openaiCompatibleResponses:
       case ProviderPreset.xai:
+      case ProviderPreset.opencode:
+      case ProviderPreset.opencodeGo:
       case ProviderPreset.lmStudioResponses:
         return ProviderProtocol.openaiResponses;
       case ProviderPreset.anthropic:
       case ProviderPreset.minimax:
       case ProviderPreset.minimaxCn:
-      case ProviderPreset.kimiCoding:
         return ProviderProtocol.anthropicMessages;
       case ProviderPreset.gemini:
         return ProviderProtocol.geminiGenerateContent;
@@ -375,7 +393,7 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.xai:
         return const ['grok-4.6'];
       case ProviderPreset.mistral:
-        return const ['devstral-medium-latest'];
+        return const ['mistral-medium-latest'];
       case ProviderPreset.groq:
         return const ['openai/gpt-oss-120b'];
       case ProviderPreset.cerebras:
@@ -393,6 +411,10 @@ extension ProviderPresetDefaults on ProviderPreset {
         return const ['qwen3.7-max'];
       case ProviderPreset.qwenTokenPlanIndividual:
         return const ['qwen3.8-max'];
+      case ProviderPreset.opencode:
+        return const ['gpt-5.5'];
+      case ProviderPreset.opencodeGo:
+        return const ['kimi-k3'];
       case ProviderPreset.pollinations:
         return const ['openai-large'];
       case ProviderPreset.openaiCompatibleChat:
@@ -431,6 +453,8 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.qwenTokenPlan:
       case ProviderPreset.qwenTokenPlanCn:
       case ProviderPreset.qwenTokenPlanIndividual:
+      case ProviderPreset.opencode:
+      case ProviderPreset.opencodeGo:
         return true;
     }
   }
@@ -449,6 +473,8 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.moonshot:
       case ProviderPreset.moonshotCn:
       case ProviderPreset.qwenTokenPlanIndividual:
+      case ProviderPreset.opencode:
+      case ProviderPreset.opencodeGo:
       case ProviderPreset.lmStudioChat:
       case ProviderPreset.lmStudioResponses:
         return true;
@@ -508,6 +534,8 @@ extension ProviderPresetDefaults on ProviderPreset {
       case ProviderPreset.qwenTokenPlan:
       case ProviderPreset.qwenTokenPlanCn:
       case ProviderPreset.qwenTokenPlanIndividual:
+      case ProviderPreset.opencode:
+      case ProviderPreset.opencodeGo:
       case ProviderPreset.lmStudioChat:
       case ProviderPreset.lmStudioResponses:
         return ProviderType.openaiCompatible;
@@ -581,11 +609,31 @@ class ProviderConfig {
       orElse: () => ProviderType.openaiCompatible,
     );
     final preset = _decodePreset(json['preset'] as String?);
-    final protocol = _decodeProtocol(
+    var protocol = _decodeProtocol(
       json['protocol'] as String?,
       legacyType: type,
       preset: preset,
     );
+    var baseUrl = json['baseUrl'] as String? ?? '';
+    if (preset == ProviderPreset.kimiCoding &&
+        protocol == ProviderProtocol.anthropicMessages &&
+        baseUrl == 'https://api.kimi.com/coding') {
+      protocol = ProviderProtocol.openaiChatCompletions;
+      baseUrl = 'https://api.kimi.com/coding/v1';
+    } else if ((preset == ProviderPreset.qwenTokenPlan ||
+            preset == ProviderPreset.qwenTokenPlanIndividual) &&
+        baseUrl ==
+            'https://token-plan.ap-southeast-1.maas.aliyuncs.com/'
+                'compatible-mode/v1') {
+      baseUrl = 'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1';
+    } else if (preset == ProviderPreset.qwenTokenPlanCn &&
+        baseUrl ==
+            'https://token-plan.cn-beijing.maas.aliyuncs.com/'
+                'compatible-mode/v1') {
+      baseUrl = 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1';
+    }
+    final effectivePreset =
+        preset ?? _inferPreset(type, json['id'] as String?, protocol);
     return ProviderConfig(
       concurrency: AssistantConcurrencySettings.fromJson(
         json['concurrency'] as Map<String, dynamic>? ?? const {},
@@ -594,12 +642,13 @@ class ProviderConfig {
       name: json['name'] as String,
       type: type,
       protocol: protocol,
-      preset: preset ?? _inferPreset(type, json['id'] as String?, protocol),
-      baseUrl: json['baseUrl'] as String? ?? '',
+      preset: effectivePreset,
+      baseUrl: baseUrl,
       enabled: json['enabled'] as bool? ?? true,
       allowImageInput:
           json['allowImageInput'] as bool? ??
-          (preset?.defaultAllowImageInput ?? protocol.supportsImagePayload),
+          (effectivePreset?.defaultAllowImageInput ??
+              protocol.supportsImagePayload),
     );
   }
 
@@ -654,6 +703,12 @@ class ProviderConfig {
     }
     if (id == 'deepseek') {
       return ProviderPreset.deepseek;
+    }
+    if (id == 'opencode') {
+      return ProviderPreset.opencode;
+    }
+    if (id == 'opencode-go' || id == 'opencode_go') {
+      return ProviderPreset.opencodeGo;
     }
     if (id == 'anthropic') {
       return ProviderPreset.anthropic;

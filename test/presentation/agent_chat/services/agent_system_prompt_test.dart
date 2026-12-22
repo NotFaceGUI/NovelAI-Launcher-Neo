@@ -215,4 +215,41 @@ void main() {
     expect(custom, contains('0.50–2'));
     expect(defaults, isNot(contains('Prompt weights:')));
   });
+
+  test(
+    'generation guidance edits the workspace first and submits two steps',
+    () {
+      final prompt = buildAgentSystemPrompt(
+        workspacePath: 'workspace',
+        webAccessEnabled: false,
+        skillBlock: '',
+      );
+
+      expect(prompt, contains('Prompt workspace and generation workflow:'));
+      expect(
+        prompt,
+        contains(
+          'generate_image "prompt" / "prompts" / negative_prompt are one-shot '
+          'overrides only: they do NOT update the prompt workspace',
+        ),
+      );
+      expect(
+        prompt,
+        contains(
+          'Never stop after editing the prompt, and never answer with only a '
+          'plan, a preparation summary or a promise to generate later.',
+        ),
+      );
+      expect(
+        prompt,
+        contains(
+          'immediately call generate_image again with that preparation_id',
+        ),
+      );
+      expect(
+        prompt,
+        contains('Never claim submission from a preparation result.'),
+      );
+    },
+  );
 }

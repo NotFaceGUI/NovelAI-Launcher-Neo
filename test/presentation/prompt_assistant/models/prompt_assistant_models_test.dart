@@ -21,7 +21,7 @@ void main() {
         ProviderPreset.mistral: (
           'https://api.mistral.ai',
           ProviderProtocol.openaiChatCompletions,
-          'devstral-medium-latest',
+          'mistral-medium-latest',
         ),
         ProviderPreset.groq: (
           'https://api.groq.com/openai/v1',
@@ -44,8 +44,8 @@ void main() {
           'MiniMax-M2.7',
         ),
         ProviderPreset.kimiCoding: (
-          'https://api.kimi.com/coding',
-          ProviderProtocol.anthropicMessages,
+          'https://api.kimi.com/coding/v1',
+          ProviderProtocol.openaiChatCompletions,
           'kimi-for-coding',
         ),
         ProviderPreset.moonshot: (
@@ -59,22 +59,29 @@ void main() {
           'kimi-k2.6',
         ),
         ProviderPreset.qwenTokenPlan: (
-          'https://token-plan.ap-southeast-1.maas.aliyuncs.com/'
-              'compatible-mode/v1',
+          'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1',
           ProviderProtocol.openaiChatCompletions,
           'qwen3.7-max',
         ),
         ProviderPreset.qwenTokenPlanCn: (
-          'https://token-plan.cn-beijing.maas.aliyuncs.com/'
-              'compatible-mode/v1',
+          'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1',
           ProviderProtocol.openaiChatCompletions,
           'qwen3.7-max',
         ),
         ProviderPreset.qwenTokenPlanIndividual: (
-          'https://token-plan.ap-southeast-1.maas.aliyuncs.com/'
-              'compatible-mode/v1',
+          'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1',
           ProviderProtocol.openaiChatCompletions,
           'qwen3.8-max',
+        ),
+        ProviderPreset.opencode: (
+          'https://opencode.ai/inference/openai/v1',
+          ProviderProtocol.openaiResponses,
+          'gpt-5.5',
+        ),
+        ProviderPreset.opencodeGo: (
+          'https://opencode.ai/inference/go/openai/v1',
+          ProviderProtocol.openaiResponses,
+          'kimi-k3',
         ),
       };
 
@@ -91,6 +98,47 @@ void main() {
       ]);
     },
   );
+
+  group('legacy provider defaults', () {
+    test('migrate Kimi Coding and Qwen Token Plan endpoints once', () {
+      final kimi = ProviderConfig.fromJson({
+        'id': 'kimi-coding',
+        'name': 'Kimi Coding',
+        'type': ProviderType.openaiCompatible.name,
+        'protocol': ProviderProtocol.anthropicMessages.name,
+        'preset': ProviderPreset.kimiCoding.name,
+        'baseUrl': 'https://api.kimi.com/coding',
+      });
+      expect(kimi.protocol, ProviderProtocol.openaiChatCompletions);
+      expect(kimi.baseUrl, 'https://api.kimi.com/coding/v1');
+
+      final qwen = ProviderConfig.fromJson({
+        'id': 'qwen-token-plan',
+        'name': 'Qwen Token Plan',
+        'type': ProviderType.openaiCompatible.name,
+        'protocol': ProviderProtocol.openaiChatCompletions.name,
+        'preset': ProviderPreset.qwenTokenPlan.name,
+        'baseUrl':
+            'https://token-plan.ap-southeast-1.maas.aliyuncs.com/'
+            'compatible-mode/v1',
+      });
+      expect(
+        qwen.baseUrl,
+        'https://token-plan.maas.qwencloudapi.com/compatible-mode/v1',
+      );
+
+      final custom = ProviderConfig.fromJson({
+        'id': 'kimi-coding',
+        'name': 'Custom Kimi',
+        'type': ProviderType.openaiCompatible.name,
+        'protocol': ProviderProtocol.anthropicMessages.name,
+        'preset': ProviderPreset.kimiCoding.name,
+        'baseUrl': 'https://proxy.example/anthropic',
+      });
+      expect(custom.protocol, ProviderProtocol.anthropicMessages);
+      expect(custom.baseUrl, 'https://proxy.example/anthropic');
+    });
+  });
 
   group('Agent chat isolation', () {
     test('defaults and default merge do not recreate chat rules', () {

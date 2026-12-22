@@ -6,6 +6,7 @@ import '../../../../core/agent/agent_types.dart';
 import '../../models/agent_protocol.dart';
 import '../../models/prompt_assistant_models.dart';
 import 'agent_wire_helpers.dart';
+import 'opencode_headers.dart';
 import 'prompt_assistant_adapter.dart';
 import 'reasoning_payload.dart';
 
@@ -18,7 +19,7 @@ class AnthropicMessagesAdapter extends PromptAssistantProviderAdapter {
     required ProviderConfig provider,
     required String? apiKey,
   }) async {
-    final headers = _headers(apiKey);
+    final headers = _headers(apiKey, provider: provider);
     final response = await dio.get<dynamic>(
       _resolveModelsEndpoint(provider),
       options: Options(
@@ -51,7 +52,11 @@ class AnthropicMessagesAdapter extends PromptAssistantProviderAdapter {
         ],
       },
       options: Options(
-        headers: _headers(request.apiKey),
+        headers: _headers(
+          request.apiKey,
+          provider: request.provider,
+          sessionId: request.sessionId,
+        ),
         sendTimeout: const Duration(seconds: 30),
         receiveTimeout: request.responseTimeout,
       ),
@@ -211,7 +216,11 @@ class AnthropicMessagesAdapter extends PromptAssistantProviderAdapter {
         dio,
         endpoint: _resolveMessagesEndpoint(request.provider),
         payload: payload,
-        headers: _headers(request.apiKey),
+        headers: _headers(
+          request.apiKey,
+          provider: request.provider,
+          sessionId: request.sessionId,
+        ),
         cancelToken: cancelToken,
       );
       await for (final chunk in stream) {
@@ -425,13 +434,23 @@ class AnthropicMessagesAdapter extends PromptAssistantProviderAdapter {
     }
   }
 
-  Map<String, dynamic> _headers(String? apiKey) {
-    return {
+  Map<String, dynamic> _headers(
+    String? apiKey, {
+    required ProviderConfig provider,
+    String? sessionId,
+  }) {
+    final headers = <String, dynamic>{
       'Content-Type': 'application/json',
       'anthropic-version': '2023-06-01',
       if (apiKey != null && apiKey.trim().isNotEmpty)
         'x-api-key': apiKey.trim(),
     };
+    applyOpenCodeRequestHeaders(
+      headers,
+      provider: provider,
+      sessionId: sessionId,
+    );
+    return headers;
   }
 
   List<Map<String, dynamic>> _contentParts(

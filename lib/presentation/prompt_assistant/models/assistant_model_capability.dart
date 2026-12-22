@@ -194,12 +194,23 @@ class AssistantModelCatalog {
     );
   }
 
+  static const _piModelAliases = <String, String>{
+    // DeepSeek documents these legacy ids as accepted aliases handled by
+    // DeepSeek-V4.1-Flash, even though pi-ai lists only `deepseek-flash`.
+    'deepseek-v4-flash': 'deepseek-flash',
+    'deepseek-v4-flash-vision-exp': 'deepseek-flash',
+  };
+
   static AssistantModelMetadata resolveProvider({
     required ProviderConfig provider,
     required String model,
   }) {
     final providerKey = _resolvePiProvider(provider, model);
     var rule = providerKey == null ? null : _lookupRule(providerKey, model);
+    if (rule == null && providerKey != null) {
+      final alias = _piModelAliases[model.trim().toLowerCase()];
+      if (alias != null) rule = _lookupRule(providerKey, alias);
+    }
 
     // OpenAI exposes the same model efforts through both wire protocols.
     // Pi's catalog lists Responses; Chat Completions needs its own field shape.
@@ -251,7 +262,9 @@ class AssistantModelCatalog {
     ProviderProtocol protocol,
     String model,
   ) {
-    final candidates = _rulesByModelName[model.trim().toLowerCase()];
+    final normalized = model.trim().toLowerCase();
+    final candidates =
+        _rulesByModelName[_piModelAliases[normalized] ?? normalized];
     if (candidates == null) return AssistantModelMetadata.unknown;
 
     AgentReasoningModelRule? compatible;
@@ -333,6 +346,10 @@ class AssistantModelCatalog {
         return 'qwen-token-plan-cn';
       case ProviderPreset.qwenTokenPlanIndividual:
         return 'qwen-token-plan-individual';
+      case ProviderPreset.opencode:
+        return 'opencode';
+      case ProviderPreset.opencodeGo:
+        return 'opencode-go';
       case ProviderPreset.openaiCompatibleResponses:
         if (_lookupRule('openai', model) != null) return 'openai';
       default:
@@ -361,11 +378,18 @@ class AssistantModelCatalog {
     }
     if (host == 'api.moonshot.ai') return 'moonshotai';
     if (host == 'api.moonshot.cn') return 'moonshotai-cn';
-    if (host == 'token-plan.cn-beijing.maas.aliyuncs.com') {
+    if (host == 'token-plan.cn-beijing.maas.aliyuncs.com' ||
+        host == 'token-plan.maas.qianwenaiapi.com') {
       return 'qwen-token-plan-cn';
     }
-    if (host == 'token-plan.ap-southeast-1.maas.aliyuncs.com') {
+    if (host == 'token-plan.ap-southeast-1.maas.aliyuncs.com' ||
+        host == 'token-plan.maas.qwencloudapi.com') {
       return 'qwen-token-plan';
+    }
+    if (host == 'opencode.ai') {
+      return path.startsWith('/inference/go/') || path == '/inference/go'
+          ? 'opencode-go'
+          : 'opencode';
     }
     return null;
   }

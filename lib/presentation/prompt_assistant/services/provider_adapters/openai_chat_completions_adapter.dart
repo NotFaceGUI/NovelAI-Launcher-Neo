@@ -6,6 +6,7 @@ import '../../../../core/agent/agent_types.dart';
 import '../../models/agent_protocol.dart';
 import '../../models/prompt_assistant_models.dart';
 import 'agent_wire_helpers.dart';
+import 'opencode_headers.dart';
 import 'prompt_assistant_adapter.dart';
 import 'reasoning_payload.dart';
 
@@ -29,6 +30,7 @@ class OpenAiChatCompletionsAdapter extends PromptAssistantProviderAdapter {
     if (apiKey != null && apiKey.trim().isNotEmpty) {
       headers['Authorization'] = 'Bearer ${apiKey.trim()}';
     }
+    applyOpenCodeRequestHeaders(headers, provider: provider);
 
     final endpoints = <String>[
       _resolveModelsEndpoint(provider),
@@ -122,7 +124,7 @@ class OpenAiChatCompletionsAdapter extends PromptAssistantProviderAdapter {
     }
 
     final payload = _buildAgentPayload(request, stream: true);
-    final headers = _agentHeaders(request.apiKey);
+    final headers = _agentHeaders(request);
     final toolBuffers = <int, _OpenAiToolBuffer>{};
     final toolOrder = <int>[];
     String? finishReason;
@@ -285,7 +287,7 @@ class OpenAiChatCompletionsAdapter extends PromptAssistantProviderAdapter {
         _resolveEndpoint(request.provider),
         data: payload,
         options: Options(
-          headers: _agentHeaders(request.apiKey),
+          headers: _agentHeaders(request),
           sendTimeout: const Duration(seconds: 30),
           receiveTimeout: const Duration(minutes: 5),
         ),
@@ -537,12 +539,18 @@ class OpenAiChatCompletionsAdapter extends PromptAssistantProviderAdapter {
     return 'data:$mimeType;base64,$data';
   }
 
-  Map<String, dynamic> _agentHeaders(String? apiKey) {
-    return {
+  Map<String, dynamic> _agentHeaders(AgentChatRequest request) {
+    final headers = <String, dynamic>{
       'Content-Type': 'application/json',
-      if (apiKey != null && apiKey.trim().isNotEmpty)
-        'Authorization': 'Bearer ${apiKey.trim()}',
+      if (request.apiKey != null && request.apiKey!.trim().isNotEmpty)
+        'Authorization': 'Bearer ${request.apiKey!.trim()}',
     };
+    applyOpenCodeRequestHeaders(
+      headers,
+      provider: request.provider,
+      sessionId: request.sessionId,
+    );
+    return headers;
   }
 
   Future<Response<dynamic>> _postWithFallback({
@@ -556,6 +564,11 @@ class OpenAiChatCompletionsAdapter extends PromptAssistantProviderAdapter {
     if (request.apiKey != null && request.apiKey!.trim().isNotEmpty) {
       headers['Authorization'] = 'Bearer ${request.apiKey!.trim()}';
     }
+    applyOpenCodeRequestHeaders(
+      headers,
+      provider: request.provider,
+      sessionId: request.sessionId,
+    );
 
     try {
       return await dio.post<dynamic>(
@@ -670,7 +683,10 @@ class OpenAiChatCompletionsAdapter extends PromptAssistantProviderAdapter {
         id == 'zai' ||
         id == 'zai-coding-cn' ||
         baseUrl.contains('api.z.ai') ||
-        baseUrl.contains('open.bigmodel.cn');
+        baseUrl.contains('open.bigmodel.cn') ||
+        provider.preset == ProviderPreset.opencode ||
+        provider.preset == ProviderPreset.opencodeGo ||
+        baseUrl.contains('opencode.ai');
     return usesLegacyField ? 'max_tokens' : 'max_completion_tokens';
   }
 

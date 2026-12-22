@@ -712,7 +712,9 @@ class AgentChatNotifier extends StateNotifier<AgentChatState> {
       }
       final capability = _modelCapability(route);
       final request = AgentChatRequest(
-        sessionId: 'agent_chat',
+        sessionId: state.activeSessionId.isNotEmpty
+            ? state.activeSessionId
+            : 'agent_chat',
         provider: route.$1,
         model: route.$2,
         systemPrompt: context.systemPrompt,

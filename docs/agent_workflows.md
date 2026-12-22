@@ -15,6 +15,7 @@
 - **恢复默认**：只恢复当前模式的内容，不切换模式；补充模式清空自定义要求，替换模式重新载入内置正文，点击保存后生效。
 - **内置正文**：默认身份、工具使用建议、NovelAI 写法与角色调查策略。它可以被替换，不含工作目录或 Skills 清单的设备快照。
 - **运行上下文**：当前导出工作目录、联网可用性、启用且可由模型调用的 Skills 清单，以及生成准备/提交、提问与权限确认的应用协议。两种模式均由程序自动补充，权限仍由实际工具执行层强制检查。
+- **提示词工作区与生成**：`generate_image`、`queue_image_task` 与 `prepare_generation` 都采用两步提交；首次调用只返回 `preparation_id` 与 Anlas 估算，模型必须在同一轮完成提交并等待结果。用户要求修改提示词并生成图片时，模型先用 `set_positive_prompt` / `set_negative_prompt` 等工具更新提示词工作区，再用同一提示词生成；`generate_image` 的 `prompt` / `prompts` / `negative_prompt` 仅是一次性覆盖，不修改工作区。相关约束同步维护在 `agent_system_prompt.dart`、`generation_tool_definitions.dart` 与 `prompt_toolbox.dart`。
 
 自定义文本按字面处理，没有模板替换语法，也不要求用户保留占位符。`{tag}`、`[tag]` 和 `1.3::tag::` 是 NovelAI 权重语法示例。设置预览展示与实际请求相同的组装规则，结构化工具定义由 Provider 单独发送。
 

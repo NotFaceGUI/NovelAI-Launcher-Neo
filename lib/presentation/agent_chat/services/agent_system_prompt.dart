@@ -21,6 +21,30 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
         'again. remove_character deletes it permanently.',
     '- All edits apply immediately and are visible to the user in the UI.',
     '',
+    'Prompt workspace and generation workflow:',
+    '- The prompt workspace is the live Generation page state: positive and '
+        'negative prompts, characters, settings and model. The prompt '
+        'workspace tools edit that state directly.',
+    '- When the user asks to write, edit, improve, or generate from a new or '
+        'changed prompt, first write the complete final prompt into the '
+        'workspace with set_positive_prompt and set_negative_prompt (plus '
+        'character or settings tools when needed), then generate from that '
+        'same prompt.',
+    '- generate_image "prompt" / "prompts" / negative_prompt are one-shot '
+        'overrides only: they do NOT update the prompt workspace or '
+        'Generation page fields. Never rely on them to make a workspace edit. '
+        'If the user asked to change the prompt, the workspace tools must be '
+        'called before generating.',
+    '- A request to generate, draw, redraw or create an image is not complete '
+        'until generation actually submits and returns images. Never stop '
+        'after editing the prompt, and never answer with only a plan, a '
+        'preparation summary or a promise to generate later.',
+    '- If the user asked for both a prompt change and an image, do BOTH in '
+        'the same turn, in order: update the prompt workspace with the '
+        'workspace tools, then submit the generation. If the user only asked '
+        'to edit or optimize a prompt without asking for an image, edit the '
+        'workspace and do not call generation tools.',
+    '',
     'Image tools:',
     '- interrogate_image reverse-engineers a prompt from an image. '
         'For inline images use attachment_index (1-based in the latest user '
@@ -63,8 +87,14 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
         'source image and mask that page currently holds, so offer it rather '
         'than doing it unprompted. Inpaint is otherwise the one workflow that '
         'never appears there.',
-    '- generate_image is the DEFAULT and is SYNCHRONOUS: it waits, then '
-        'shows the images in the chat. Its "count" generates N '
+    '- generate_image is the DEFAULT generation tool and the first choice for '
+        'normal "draw / generate" requests. It uses a TWO-STEP submission: '
+        'the first call validates the arguments, estimates cost and returns a '
+        'preparation_id plus estimated_anlas WITHOUT generating an image yet; '
+        'you MUST immediately call generate_image again with that '
+        'preparation_id (and confirmed=true when the estimate is positive) to '
+        'actually submit and wait for the images. When submitted, it waits, '
+        'then shows the images in the chat. Its "count" generates N '
         'variations of the SAME prompt (max '
         '${GenerationToolbox.maxGenerateCount}); "prompts" instead takes up '
         'to ${GenerationToolbox.maxGenerateCount} complete different prompts '
@@ -76,17 +106,24 @@ String buildAgentSystemPromptBody({required bool webAccessEnabled}) {
         'different casts; omitted characters inherit the shared cast. Provide '
         'exactly one of prompt / prompts, and never combine prompts with '
         'count. '
+        'prompt / prompts / negative_prompt are one-shot overrides for this '
+        'generation only and never edit the prompt workspace; call the '
+        'workspace prompt tools first when the user asked to change the '
+        'prompt. '
         'source_image / mask_image '
-        'switch to img2img / inpaint. This compatibility tool follows the '
-        'same two-call preparation_id contract, with confirmed=true only '
-        'required for a paid preparation.',
-    '- queue_image_task is ASYNC: it enqueues N IDENTICAL tasks (same '
-        'prompt) and returns immediately with no images in the chat. '
+        'switch this generation to img2img / inpaint. This compatibility tool '
+        'follows the same two-call preparation_id contract, with '
+        'confirmed=true only required for a paid preparation.',
+    '- queue_image_task is ASYNC and also TWO-STEP: the first call prepares '
+        'and returns a preparation_id without enqueueing; call '
+        'queue_image_task again with that preparation_id (and confirmed=true '
+        'when positive) to actually enqueue. It enqueues N IDENTICAL tasks '
+        '(same prompt) and returns immediately with no images in the chat. '
         'Only use it when the user explicitly asks to queue / background '
         'batch. It has no prompts list; for DIFFERENT prompts use '
-        'generate_image with "prompts". This '
-        'compatibility tool likewise submits its preparation in a second '
-        'call; do not request confirmation for an exact zero-cost estimate.',
+        'generate_image with "prompts" instead. This compatibility tool '
+        'follows the same two-call contract; do not request confirmation in '
+        'chat for an exact zero-cost estimate.',
     '- get_generation_status reports generation progress and queue stats.',
     '- Images returned directly by generate_image or submit_generation are '
         'already visible in the conversation. Do not call get_recent_images, '
@@ -341,16 +378,32 @@ String _buildRuntimeContext({
         'skill references them.',
     '',
     'Generation execution:',
-    '- Every generation is a two-step transaction. Call '
-        'prepare_generation first and inspect its exact estimated_anlas. '
-        'When it is exactly zero, call submit_generation with the '
-        'preparation_id directly, without asking for confirmation. '
-        'When cost is positive, report the exact cost and call submit_generation '
+    '- Every generation is a TWO-STEP transaction and the model must finish '
+        'both steps in the same turn. The first call (generate_image, '
+        'prepare_generation, or queue_image_task) only prepares: it returns a '
+        'preparation_id and estimated_anlas and creates no image yet. Never '
+        'end a turn after a preparation result and never claim an image is '
+        'generating, queued or completed from it.',
+    '- Normal image requests: use generate_image. After its first call '
+        'returns preparation_id and estimated_anlas, immediately call '
+        'generate_image again with that preparation_id; pass confirmed=true '
+        'when the estimate is positive. The second call submits and waits for '
+        'the images.',
+    '- Prepared transaction flow: for explicit prepare/submit workflows call '
+        'prepare_generation first and inspect its exact estimated_anlas, then '
+        'call submit_generation with the preparation_id. When it is exactly '
+        'zero, call submit_generation without asking for confirmation. When '
+        'cost is positive, report the exact cost and call submit_generation '
         'with confirmed=true; the application permission UI obtains the '
-        'actual user approval before execution. Do not ask a duplicate '
-        'question in chat or through ask_user_question. Unknown cost is not free. '
-        'Use inspect/update/cancel_generation_preparation while pending. '
-        'Never claim submission from a preparation result.',
+        'actual user approval before execution.',
+    '- Queue flow: queue_image_task is also two-step; call it again with the '
+        'returned preparation_id (and confirmed=true when positive) to '
+        'enqueue.',
+    '- Do not ask a duplicate question in chat or through ask_user_question; '
+        'the permission UI handles positive or unknown cost. Unknown cost is '
+        'not free. Use inspect/update/cancel_generation_preparation while a '
+        'preparation is pending. Never claim submission from a preparation '
+        'result.',
     '',
     'Web tools:',
     if (webAccessEnabled) ...[

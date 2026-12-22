@@ -13,7 +13,8 @@ Map<String, dynamic> chatReasoningPayload(AgentReasoningRequest? reasoning) {
     },
     AgentReasoningApi.qwen => {
       'enable_thinking': reasoning.enabled,
-      if (reasoning.effort case final effort?) 'reasoning_effort': effort,
+      if (reasoning.enabled)
+        if (reasoning.effort case final effort?) 'reasoning_effort': effort,
     },
     AgentReasoningApi.openRouter => {
       if (reasoning.enabled || reasoning.sendWhenDisabled)
